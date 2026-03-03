@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>RealHer AI</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+background:linear-gradient(to right,#6a0dad,#ff1493);
+color:white;
+text-align:center;
+}
+
+/* LOGO */
+.logo-container{
+position:absolute;
+top:20px;
+left:30px;
+display:flex;
+align-items:center;
+}
+
+.logo-container img{
+width:60px;
+height:60px;
+border-radius:50%;
+box-shadow:0 0 15px rgba(255,255,255,0.6);
+margin-right:10px;
+}
+
+.logo-text{
+font-size:22px;
+font-weight:bold;
+}
+
+/* DATE & TIME */
+.datetime-box{
+position:absolute;
+top:20px;
+right:30px;
+background:rgba(255,255,255,0.15);
+padding:10px 20px;
+border-radius:15px;
+box-shadow:0 0 10px rgba(255,255,255,0.4);
+font-weight:bold;
+}
+
+/* TITLE */
+h1{
+margin-top:100px;
+}
+
+.progress-container{
+width:60%;
+margin:auto;
+background:white;
+border-radius:20px;
+overflow:hidden;
+margin-top:10px;
+}
+
+.progress-bar{
+height:25px;
+width:0%;
+text-align:center;
+color:white;
+line-height:25px;
+transition:1s;
+}
+
+.real-bar{ background:green; }
+.fake-bar{ background:red; }
+
+button{
+padding:12px 25px;
+border:none;
+border-radius:10px;
+background:linear-gradient(to right,#ff1493,#6a0dad);
+color:white;
+cursor:pointer;
+margin:10px;
+}
+
+select,input{
+padding:8px;
+border-radius:8px;
+border:none;
+margin:5px;
+}
+
+#certificateSection{
+margin-top:30px;
+padding:20px;
+background:rgba(255,255,255,0.1);
+border-radius:15px;
+width:70%;
+margin-left:auto;
+margin-right:auto;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGO -->
+<div class="logo-container">
+<img src="static/logo.jpeg" alt="RealHer">
+<div class="logo-text">RealHer AI</div>
+</div>
+
+<!-- DATE TIME -->
+<div class="datetime-box" id="datetime"></div>
+
+<h1 id="title">AI Powered Deepfake Detection</h1>
+
+<input type="file" id="fileInput">
+<button onclick="verify()" id="scanBtn">Scan Media</button>
+
+<h2 id="result"></h2>
+
+<h3 id="realText">Real Probability</h3>
+<div class="progress-container">
+<div id="realBar" class="progress-bar real-bar"></div>
+</div>
+
+<h3 id="fakeText">Fake Probability</h3>
+<div class="progress-container">
+<div id="fakeBar" class="progress-bar fake-bar"></div>
+</div>
+
+<br>
+
+<button onclick="generateCertificate()" id="certBtn">
+Generate Secure Digital Identity
+</button>
+
+<div id="certificateSection">
+<div id="certificateInfo"></div>
+</div>
+
+<hr>
+
+<h3 id="selectLangText">Select Language</h3>
+<select id="lang" onchange="changeLanguage()">
+<option value="en">English</option>
+<option value="hi">Hindi</option>
+<option value="te">Telugu</option>
+</select>
+
+<br>
+
+<input type="text" id="chatInput" placeholder="Ask for help">
+<button onclick="send()" id="sendBtn">Send</button>
+<button onclick="voice()" id="speakBtn">🎙 Speak</button>
+
+<p id="reply"></p>
+
+<script>
+
+/* LIVE DATE & TIME */
+function updateDateTime(){
+let now = new Date();
+let formatted = now.toLocaleString();
+document.getElementById("datetime").innerHTML = formatted;
+}
+setInterval(updateDateTime,1000);
+updateDateTime();
+
+
+const translations = {
+en:{
+title:"AI Powered Deepfake Detection",
+scan:"Scan Media",
+real:"Real Probability",
+fake:"Fake Probability",
+cert:"Generate Secure Digital Identity",
+select:"Select Language",
+placeholder:"Ask for help",
+send:"Send",
+speak:"Speak"
+},
+hi:{
+title:"एआई डीपफेक डिटेक्शन",
+scan:"स्कैन मीडिया",
+real:"वास्तविक संभावना",
+fake:"फर्जी संभावना",
+cert:"सुरक्षित डिजिटल पहचान बनाएं",
+select:"भाषा चुनें",
+placeholder:"मदद के लिए पूछें",
+send:"भेजें",
+speak:"बोलें"
+},
+te:{
+title:"ఏఐ డీప్ ఫేక్ గుర్తింపు",
+scan:"మీడియా స్కాన్ చేయండి",
+real:"నిజమైన శాతం",
+fake:"నకిలీ శాతం",
+cert:"సురక్షిత డిజిటల్ ఐడీ సృష్టించండి",
+select:"భాషను ఎంచుకోండి",
+placeholder:"సహాయం కోసం అడగండి",
+send:"పంపు",
+speak:"మాట్లాడు"
+}
+};
+
+function changeLanguage(){
+let lang=document.getElementById("lang").value;
+
+document.getElementById("title").innerText=translations[lang].title;
+document.getElementById("scanBtn").innerText=translations[lang].scan;
+document.getElementById("realText").innerText=translations[lang].real;
+document.getElementById("fakeText").innerText=translations[lang].fake;
+document.getElementById("certBtn").innerText=translations[lang].cert;
+document.getElementById("selectLangText").innerText=translations[lang].select;
+document.getElementById("chatInput").placeholder=translations[lang].placeholder;
+document.getElementById("sendBtn").innerText=translations[lang].send;
+document.getElementById("speakBtn").innerText="🎙 "+translations[lang].speak;
+}
+
+let currentRealValue = 0;
+
+function verify(){
+let file=document.getElementById("fileInput").files[0];
+if(!file){ alert("Please upload file"); return; }
+
+let formData=new FormData();
+formData.append("file",file);
+
+fetch("/upload",{method:"POST",body:formData})
+.then(res=>res.json())
+.then(data=>{
+
+document.getElementById("result").innerHTML="Result: "+data.result;
+
+currentRealValue = data.real_percentage;
+
+let realBar=document.getElementById("realBar");
+realBar.style.width=data.real_percentage+"%";
+realBar.innerHTML=data.real_percentage+"%";
+
+let fakeBar=document.getElementById("fakeBar");
+fakeBar.style.width=data.fake_percentage+"%";
+fakeBar.innerHTML=data.fake_percentage+"%";
+
+/* POPUP MESSAGE */
+if(data.popup){
+alert(data.popup);
+}
+
+if(data.fir_report){
+window.open(data.fir_report,"_blank");
+}
+
+});
+}
+
+function generateCertificate(){
+if(currentRealValue < 80){
+alert("Certificate allowed only if REAL > 80%");
+return;
+}
+fetch("/generate_certificate",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({real_percentage:currentRealValue})
+})
+.then(res=>res.json())
+.then(data=>{
+document.getElementById("certificateInfo").innerHTML=`
+<h3>Certificate Generated Successfully</h3>
+Certificate ID: ${data.certificate_id}<br><br>
+Blockchain Hash:<br>${data.hash}<br><br>
+<img src="${data.qr_code}" width="150"><br><br>
+<a href="${data.pdf}" target="_blank">
+<button>Download PDF Certificate</button>
+</a>
+`;
+});
+}
+
+function send(){
+let msg=document.getElementById("chatInput").value;
+let lang=document.getElementById("lang").value;
+
+fetch("/chat",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({message:msg,lang:lang})
+})
+.then(res=>res.json())
+.then(data=>{
+document.getElementById("reply").innerHTML=data.reply;
+speechSynthesis.speak(new SpeechSynthesisUtterance(data.reply));
+});
+}
+
+function voice(){
+let recognition=new webkitSpeechRecognition();
+recognition.lang=document.getElementById("lang").value;
+recognition.start();
+recognition.onresult=function(event){
+document.getElementById("chatInput").value=event.results[0][0].transcript;
+send();
+}
+}
+</script>
+
+</body>
+</html>
